@@ -766,8 +766,9 @@
           <span class="text-amber-300 mr-1 text-sm">🏫</span>
           <label for="class-select" class="text-xs lg:text-sm text-sky-100 font-bold mr-1 whitespace-nowrap">班級：</label>
           <select id="class-select"
-                  class="bg-transparent text-white font-black text-xs lg:text-sm focus:outline-none cursor-pointer pr-1">
+                  class="bg-transparent text-white font-black text-xs lg:text-sm focus:outline-none cursor-pointer pr-1 disabled:opacity-90 disabled:cursor-not-allowed">
           </select>
+          <span id="class-lock-badge" title="本堂已鎖定僅供此班使用" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-[10px] font-black text-amber-200 whitespace-nowrap">🔒 限本班</span>
         </div>
 
         <!-- Class QR Code Button (Kept!) -->
@@ -1394,13 +1395,51 @@
               <input id="admin-allow-posting" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
             </label>
 
-            <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
-              <label for="admin-new-pin" class="block text-xs font-bold text-sky-200 mb-1.5">🔑 修改管理密碼</label>
-              <div class="flex gap-1.5">
-                <input id="admin-new-pin" type="password" maxlength="12" placeholder="輸入新密碼（至少 3 碼）"
-                       class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
-                <button id="btn-save-pin" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">變更</button>
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/75 border border-amber-400/40 cursor-pointer">
+              <div>
+                <div class="text-sm font-black text-amber-200">🔒 僅供本班使用（不跨班）</div>
+                <div class="text-[11px] text-sky-300/80">鎖定班級選單與跨班祝福，QR 自動帶鎖</div>
               </div>
+              <input id="admin-lock-class" type="checkbox" class="w-5 h-5 accent-amber-400 cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- Class Posting Access Control (Open to All vs Specific Allowed Classes) -->
+          <div class="p-3.5 rounded-xl bg-slate-900/75 border border-amber-400/35 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-black text-amber-200">🎯 開放留言班級權限</div>
+                <div class="text-[11px] text-sky-300/80">可設定「開放全校師生」，或只勾選本堂課開放的特定班級（同步生效於全班手機）</div>
+              </div>
+              <label class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 cursor-pointer">
+                <input id="admin-open-all" type="checkbox" checked class="w-4 h-4 accent-emerald-400 cursor-pointer" />
+                <span class="text-xs font-black text-emerald-200">🌐 開放全校師生</span>
+              </label>
+            </div>
+
+            <div id="admin-allowed-wrap" class="hidden space-y-2 pt-1 border-t border-cyan-400/20">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-sky-200">請勾選目前允許留言的班級（已選 <span id="admin-allowed-count" class="text-amber-300 font-black">0</span> 班）：</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-allow-only-current" type="button" class="px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer">📌 只開放目前班級</button>
+                  <button id="btn-allow-clear-all" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-200 font-bold cursor-pointer">清空勾選</button>
+                </div>
+              </div>
+              <div id="admin-allowed-classes-grid" class="max-h-28 overflow-y-auto modal-scroll flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <span id="admin-access-summary" class="text-[11px] font-bold text-cyan-200">目前狀態：🌐 開放全校師生留言</span>
+              <button id="btn-save-access" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:brightness-105 text-slate-950 font-black text-xs cursor-pointer whitespace-nowrap">💾 套用開放權限</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
+            <label for="admin-new-pin" class="block text-xs font-bold text-sky-200 mb-1.5">🔑 修改管理密碼</label>
+            <div class="flex gap-1.5">
+              <input id="admin-new-pin" type="password" maxlength="12" placeholder="輸入新密碼（至少 3 碼）"
+                     class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
+              <button id="btn-save-pin" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">變更</button>
             </div>
           </div>
 
@@ -1618,6 +1657,9 @@
         const defaults = {
           adminPin: '2026',
           allowPosting: true,
+          lockClass: false,
+          openToAll: true,
+          allowedClasses: [],
           announcement: '',
           cloudSyncUrl: GAS_API_URL,
           classes: getDefaultClassList()
@@ -1631,6 +1673,9 @@
           return {
             adminPin: saved.adminPin || defaults.adminPin,
             allowPosting: saved.allowPosting !== undefined ? Boolean(saved.allowPosting) : true,
+            lockClass: Boolean(saved.lockClass),
+            openToAll: saved.openToAll !== undefined ? Boolean(saved.openToAll) : true,
+            allowedClasses: Array.isArray(saved.allowedClasses) ? saved.allowedClasses : [],
             announcement: typeof saved.announcement === 'string' ? saved.announcement : '',
             cloudSyncUrl: typeof saved.cloudSyncUrl === 'string' && saved.cloudSyncUrl.trim() ? saved.cloudSyncUrl.trim() : defaults.cloudSyncUrl,
             classes
@@ -1735,6 +1780,13 @@
             const data = await res.json();
             if (data && data.ok && Array.isArray(data.cards)) {
               saveClassCards(classId, data.cards);
+              if (data.accessConfig) {
+                adminSettings.allowPosting = data.accessConfig.allowPosting !== false;
+                adminSettings.openToAll = data.accessConfig.openToAll !== false;
+                adminSettings.allowedClasses = Array.isArray(data.accessConfig.allowedClasses) ? data.accessConfig.allowedClasses : [];
+                saveAdminSettings(adminSettings);
+                if (typeof window.__applyAccessBadges === 'function') window.__applyAccessBadges();
+              }
               if (state.classId === classId) renderWall();
             }
           } catch (err) {
@@ -1849,7 +1901,22 @@
           return all.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         }
 
-        return { getUrl, isEnabled, fetchClassCards, fetchAllCards, pushCard, deleteCard, queueReaction, startPolling, checkCooldown };
+        async function saveAccessConfig(accessConfig) {
+          if (!isEnabled()) return { ok: true };
+          try {
+            const res = await fetch(getUrl(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'setAccess', adminPin: adminSettings.adminPin, accessConfig })
+            });
+            return await res.json();
+          } catch (err) {
+            console.warn('CloudSync saveAccessConfig failed:', err);
+            return { ok: false };
+          }
+        }
+
+        return { getUrl, isEnabled, fetchClassCards, fetchAllCards, pushCard, deleteCard, saveAccessConfig, queueReaction, startPolling, checkCooldown };
       })();
 
       function buildSeedCards701() {
@@ -2684,6 +2751,11 @@
        * 7. GACHA SPIN & WRITE MODAL FLOWS
        * ================================================================ */
       function triggerGachaSpin() {
+        const perm = canPostToClass(state.classId);
+        if (!perm.ok) {
+          alert(perm.reason);
+          return;
+        }
         if (state.isSpinning) return;
         state.isSpinning = true;
         els.btnSpinGacha.disabled = true;
@@ -2750,9 +2822,24 @@
         });
       }
 
-      function openWriteModal({ wallType = 'wish', category = null, promptQuestion = '', prefillAuthor = '', prefillAvatar = '', fromGacha = false } = {}) {
+      function canPostToClass(classId) {
         if (!adminSettings.allowPosting) {
-          alert('🔒 老師目前已暫停新增留言，請稍候再試喔！');
+          return { ok: false, reason: '🔒 老師目前已暫停新增留言，請稍候再試喔！' };
+        }
+        if (!adminSettings.openToAll) {
+          const allowed = Array.isArray(adminSettings.allowedClasses) ? adminSettings.allowedClasses : [];
+          if (!allowed.includes(classId)) {
+            const label = allowed.length > 0 ? allowed.map(c => (/班$/.test(c) ? c : `${c}班`)).join('、') : '尚未開放任何班級';
+            return { ok: false, reason: `🔒 本時段僅開放「${label}」留言喔！` };
+          }
+        }
+        return { ok: true };
+      }
+
+      function openWriteModal({ wallType = 'wish', category = null, promptQuestion = '', prefillAuthor = '', prefillAvatar = '', fromGacha = false } = {}) {
+        const perm = canPostToClass(state.classId);
+        if (!perm.ok) {
+          alert(perm.reason);
           return;
         }
         state.formWallType = wallType;
@@ -2767,6 +2854,18 @@
 
         if (wallType === 'blessing') {
           els.inputRecipient.value = '';
+          const recClassEl = document.getElementById('input-recipient-class');
+          if (recClassEl) {
+            if (isClassLocked()) {
+              recClassEl.value = state.classId;
+              recClassEl.readOnly = true;
+              recClassEl.classList.add('opacity-70', 'cursor-not-allowed');
+            } else {
+              recClassEl.value = '';
+              recClassEl.readOnly = false;
+              recClassEl.classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+          }
           els.inputContent.placeholder = '寫下想對同學說的感謝、鼓勵或新年祝福！（最多 140 字）';
         } else {
           els.inputContent.placeholder = '寫下你針對這題的分享、回憶或願望吧！（最多 140 字）';
@@ -3281,7 +3380,9 @@
           const recClassEl = document.getElementById('input-recipient-class');
           const recSeatEl = document.getElementById('input-recipient-seat');
           const seatNo = seatEl ? seatEl.value.trim() : '';
-          const recipientClass = isBlessing && recClassEl ? (recClassEl.value.trim() || state.classId) : '';
+          const recipientClass = isBlessing
+            ? (isClassLocked() ? state.classId : (recClassEl && recClassEl.value.trim() ? recClassEl.value.trim() : state.classId))
+            : '';
           const recipientSeat = isBlessing && recSeatEl ? recSeatEl.value.trim() : '';
 
           const newCard = {
@@ -3373,13 +3474,17 @@
           btnClassQr.addEventListener('click', () => {
             SoundFX.click();
             const base = location.origin === 'null' ? location.href.split('?')[0] : (location.origin + location.pathname);
-            const shareUrl = `${base}?class=${encodeURIComponent(state.classId)}`;
+            const lockParam = isClassLocked() ? '&lock=1' : '';
+            const shareUrl = `${base}?class=${encodeURIComponent(state.classId)}${lockParam}`;
             qrClassLabel.textContent = state.classId;
             qrUrlInput.value = shareUrl;
             qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encodeURIComponent(shareUrl)}`;
-            qrSyncStatus.textContent = CloudSync.isEnabled()
-              ? '☁️ 已啟用 Google Sheets 雲端同步（全班手機即時匯入）'
-              : '💾 目前為本機模式（填入 GAS_API_URL 即可開啟全班手機同步）';
+            const syncMsg = CloudSync.isEnabled()
+              ? '☁️ 已啟用 Google Sheets 雲端同步'
+              : '💾 目前為本機模式';
+            qrSyncStatus.textContent = isClassLocked()
+              ? `${syncMsg} ｜ 🔒 已鎖定僅供 ${state.classId} 班使用（不跨班）`
+              : `${syncMsg}（全班手機掃碼直達本班）`;
             modalQr.classList.remove('hidden');
             modalQr.classList.add('flex');
           });
@@ -3412,6 +3517,73 @@
         const btnAdminLogout = document.getElementById('btn-admin-logout');
         const adminCurrentClass = document.getElementById('admin-current-class');
         const adminAllowPosting = document.getElementById('admin-allow-posting');
+        const adminLockClass = document.getElementById('admin-lock-class');
+        const classLockBadge = document.getElementById('class-lock-badge');
+        const adminOpenAll = document.getElementById('admin-open-all');
+        const adminAllowedWrap = document.getElementById('admin-allowed-wrap');
+        const adminAllowedCount = document.getElementById('admin-allowed-count');
+        const adminAllowedGrid = document.getElementById('admin-allowed-classes-grid');
+        const btnAllowOnlyCurrent = document.getElementById('btn-allow-only-current');
+        const btnAllowClearAll = document.getElementById('btn-allow-clear-all');
+        const adminAccessSummary = document.getElementById('admin-access-summary');
+        const btnSaveAccess = document.getElementById('btn-save-access');
+
+        function applyClassLockUI() {
+          const locked = isClassLocked();
+          if (els.classSelect) els.classSelect.disabled = locked;
+          if (classLockBadge) {
+            if (locked) {
+              classLockBadge.textContent = '🔒 限本班';
+              classLockBadge.classList.remove('hidden');
+            } else if (!adminSettings.openToAll) {
+              const allowed = adminSettings.allowedClasses || [];
+              classLockBadge.textContent = allowed.length === 1
+                ? `🔒 僅開放 ${allowed[0]}`
+                : `🔒 僅開放 ${allowed.length} 班`;
+              classLockBadge.classList.remove('hidden');
+            } else {
+              classLockBadge.classList.add('hidden');
+            }
+          }
+        }
+        window.__applyAccessBadges = applyClassLockUI;
+
+        function renderAdminAccessUI() {
+          if (!adminOpenAll || !adminAllowedWrap || !adminAllowedGrid) return;
+          const openAll = adminSettings.openToAll !== false;
+          const allowedSet = new Set(adminSettings.allowedClasses || []);
+          adminOpenAll.checked = openAll;
+          adminAllowedWrap.classList.toggle('hidden', openAll);
+
+          const allClasses = Array.isArray(adminSettings.classes) && adminSettings.classes.length > 0
+            ? adminSettings.classes
+            : getDefaultClassList();
+          adminAllowedGrid.innerHTML = allClasses.map(cid => {
+            const label = /班$/.test(cid) ? cid : `${cid}班`;
+            const checked = allowedSet.has(cid);
+            return `
+              <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none transition ${checked ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-slate-950/75 border-slate-700 text-sky-100 hover:border-amber-300'}">
+                <input type="checkbox" class="admin-allow-chk w-3.5 h-3.5 accent-emerald-400 cursor-pointer" value="${escapeHtml(cid)}" ${checked ? 'checked' : ''} />
+                <span>${escapeHtml(label)}</span>
+              </label>
+            `;
+          }).join('');
+          updateAccessSummaryText();
+        }
+
+        function updateAccessSummaryText() {
+          if (!adminAccessSummary || !adminOpenAll) return;
+          if (adminOpenAll.checked) {
+            adminAccessSummary.textContent = '目前設定：🌐 開放全校師生留言';
+            if (adminAllowedCount) adminAllowedCount.textContent = '全部';
+          } else {
+            const checked = Array.from(adminAllowedGrid.querySelectorAll('.admin-allow-chk:checked')).map(el => el.value);
+            if (adminAllowedCount) adminAllowedCount.textContent = checked.length;
+            adminAccessSummary.textContent = checked.length > 0
+              ? `目前設定：🔒 僅開放 ${checked.join('、')} 留言`
+              : '⚠️ 尚未勾選任何班級（目前禁止所有班級留言）';
+          }
+        }
         const adminNewPin = document.getElementById('admin-new-pin');
         const btnSavePin = document.getElementById('btn-save-pin');
         const adminAnnouncement = document.getElementById('admin-announcement');
@@ -3530,9 +3702,11 @@
 
           adminCurrentClass.textContent = state.classId;
           adminAllowPosting.checked = adminSettings.allowPosting;
+          if (adminLockClass) adminLockClass.checked = Boolean(adminSettings.lockClass);
           adminAnnouncement.value = adminSettings.announcement || '';
           adminCloudUrl.value = adminSettings.cloudSyncUrl || '';
           renderAdminClassesGrid();
+          renderAdminAccessUI();
           populateAdminExportScope();
           switchAdminTab(activeAdminTab);
 
@@ -3591,11 +3765,72 @@
             SoundFX.click();
             renderAdminPanel();
           });
-          adminAllowPosting.addEventListener('change', () => {
+          adminAllowPosting.addEventListener('change', async () => {
             adminSettings.allowPosting = adminAllowPosting.checked;
             saveAdminSettings(adminSettings);
             SoundFX.click();
+            await CloudSync.saveAccessConfig({
+              allowPosting: adminSettings.allowPosting,
+              openToAll: adminSettings.openToAll,
+              allowedClasses: adminSettings.allowedClasses
+            });
           });
+          if (adminOpenAll) {
+            adminOpenAll.addEventListener('change', () => {
+              if (adminAllowedWrap) adminAllowedWrap.classList.toggle('hidden', adminOpenAll.checked);
+              updateAccessSummaryText();
+              SoundFX.click();
+            });
+          }
+          if (adminAllowedGrid) {
+            adminAllowedGrid.addEventListener('change', updateAccessSummaryText);
+          }
+          if (btnAllowOnlyCurrent) {
+            btnAllowOnlyCurrent.addEventListener('click', () => {
+              adminOpenAll.checked = false;
+              adminAllowedWrap.classList.remove('hidden');
+              adminAllowedGrid.querySelectorAll('.admin-allow-chk').forEach(chk => {
+                chk.checked = (chk.value === state.classId);
+              });
+              updateAccessSummaryText();
+              SoundFX.click();
+            });
+          }
+          if (btnAllowClearAll) {
+            btnAllowClearAll.addEventListener('click', () => {
+              adminAllowedGrid.querySelectorAll('.admin-allow-chk').forEach(chk => { chk.checked = false; });
+              updateAccessSummaryText();
+              SoundFX.click();
+            });
+          }
+          if (btnSaveAccess) {
+            btnSaveAccess.addEventListener('click', async () => {
+              adminSettings.openToAll = adminOpenAll.checked;
+              adminSettings.allowedClasses = adminOpenAll.checked
+                ? []
+                : Array.from(adminAllowedGrid.querySelectorAll('.admin-allow-chk:checked')).map(el => el.value);
+              saveAdminSettings(adminSettings);
+              applyClassLockUI();
+              const res = await CloudSync.saveAccessConfig({
+                allowPosting: adminSettings.allowPosting,
+                openToAll: adminSettings.openToAll,
+                allowedClasses: adminSettings.allowedClasses
+              });
+              SoundFX.like();
+              alert(res && res.ok !== false
+                ? (adminSettings.openToAll ? '已套用：🌐 開放全校師生留言！' : `已套用：🔒 僅開放 ${adminSettings.allowedClasses.join('、') || '無'} 留言！`)
+                : '本機已套用，但雲端同步失敗（請確認 Apps Script 已更新至最新版 Code.gs）');
+            });
+          }
+          if (adminLockClass) {
+            adminLockClass.addEventListener('change', () => {
+              adminSettings.lockClass = adminLockClass.checked;
+              if (!adminLockClass.checked) urlForcedLock = false;
+              saveAdminSettings(adminSettings);
+              applyClassLockUI();
+              SoundFX.click();
+            });
+          }
           btnSavePin.addEventListener('click', () => {
             const np = adminNewPin.value.trim();
             if (np.length < 3) { alert('請輸入至少 3 碼的新密碼'); return; }
@@ -3609,6 +3844,7 @@
             adminSettings.announcement = adminAnnouncement.value.trim();
             saveAdminSettings(adminSettings);
             renderAnnouncementBar();
+        applyClassLockUI();
             SoundFX.like();
           });
           btnSaveCloudUrl.addEventListener('click', async () => {
@@ -3740,6 +3976,7 @@
           }
         }
         renderAnnouncementBar();
+        applyClassLockUI();
 
         window.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
@@ -3752,16 +3989,25 @@
         });
       }
 
+      let urlForcedLock = false;
+      function isClassLocked() {
+        return Boolean(urlForcedLock || adminSettings.lockClass);
+      }
+
       /* ================================================================
        * 11. BOOTSTRAP
        * ================================================================ */
       function init() {
-        // Support direct class link via ?class=701
-        const urlClass = new URLSearchParams(location.search).get('class');
+        // Support direct class link via ?class=701 and optional class lock via &lock=1
+        const params = new URLSearchParams(location.search);
+        const urlClass = params.get('class');
         if (urlClass && urlClass.trim()) {
           const clean = urlClass.trim().replace(/班$/, '').slice(0, 12);
           state.classId = clean;
           localStorage.setItem(CURRENT_CLASS_KEY, clean);
+        }
+        if (params.get('lock') === '1' || params.get('lock') === 'true') {
+          urlForcedLock = true;
         }
         initStarfield();
         populateClassDropdown();
