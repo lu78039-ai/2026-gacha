@@ -798,6 +798,25 @@
                 class="glass-pill flex items-center justify-center w-9 h-9 rounded-full text-sky-100 text-base cursor-pointer shrink-0">
           🔊
         </button>
+
+        <!-- Fullscreen Toggle -->
+        <button id="btn-fullscreen-toggle" type="button" title="切換全螢幕 (F11)" aria-label="進入全螢幕"
+                class="glass-pill flex items-center justify-center w-9 h-9 rounded-full text-sky-100 cursor-pointer shrink-0">
+          <!-- Enter Fullscreen (4 corners outward) -->
+          <svg id="icon-fs-enter" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+          <!-- Exit Fullscreen (4 corners inward) -->
+          <svg id="icon-fs-exit" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3"></path>
+            <path d="M21 8h-3a2 2 0 0 1-2-2V3"></path>
+            <path d="M3 16h3a2 2 0 0 1 2 2v3"></path>
+            <path d="M16 21v-3a2 2 0 0 1 2-2h3"></path>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -1043,19 +1062,19 @@
         <!-- Top Tabs Row + Counter -->
         <div class="flex flex-wrap items-end justify-between gap-2 px-1">
           <div class="flex items-end gap-2 pl-2">
-            <button id="tab-wish" type="button" class="tab-para tab-wish-active px-4 lg:px-6 py-2 cursor-pointer">
-              <span class="items-center gap-2">
+            <button id="tab-wish" type="button" class="tab-para tab-wish-active px-4 lg:px-5 py-1.5 cursor-pointer">
+              <span class="items-center gap-1.5 whitespace-nowrap">
                 <span class="text-lg lg:text-xl drop-shadow">⭐</span>
-                <span class="flex flex-col text-left leading-tight">
+                <span class="flex items-baseline gap-1.5 text-left leading-none">
                   <strong class="font-black text-sm lg:text-base">星願牆</strong>
                   <small class="text-[10px] lg:text-[11px] font-bold opacity-85">寫下自己的</small>
                 </span>
               </span>
             </button>
-            <button id="tab-blessing" type="button" class="tab-para tab-inactive px-4 lg:px-6 py-2 cursor-pointer">
-              <span class="items-center gap-2">
+            <button id="tab-blessing" type="button" class="tab-para tab-inactive px-4 lg:px-5 py-1.5 cursor-pointer">
+              <span class="items-center gap-1.5 whitespace-nowrap">
                 <span class="text-lg lg:text-xl drop-shadow">💖</span>
-                <span class="flex flex-col text-left leading-tight">
+                <span class="flex items-baseline gap-1.5 text-left leading-none">
                   <strong class="font-black text-sm lg:text-base">祝福牆</strong>
                   <small class="text-[10px] lg:text-[11px] font-bold opacity-85">寫給別人的</small>
                 </span>
@@ -2478,15 +2497,15 @@
         const wallAllCount = allClassCards.filter(c => c.wallType === state.wallType).length;
 
         if (state.wallType === 'wish') {
-          els.tabWish.className = 'tab-para tab-wish-active px-4 lg:px-6 py-2 cursor-pointer';
-          els.tabBlessing.className = 'tab-para tab-inactive px-4 lg:px-6 py-2 cursor-pointer';
+          els.tabWish.className = 'tab-para tab-wish-active px-4 lg:px-5 py-1.5 cursor-pointer';
+          els.tabBlessing.className = 'tab-para tab-inactive px-4 lg:px-5 py-1.5 cursor-pointer';
           els.wallIcon.textContent = '🌟';
           els.wallHeading.textContent = `${state.classId}班・班級星願牆`;
           els.wallTotalUnit.textContent = '個星願';
           els.btnQuickWrite.textContent = '+ 寫下我的星願 / 分享';
         } else {
-          els.tabWish.className = 'tab-para tab-inactive px-4 lg:px-6 py-2 cursor-pointer';
-          els.tabBlessing.className = 'tab-para tab-blessing-active px-4 lg:px-6 py-2 cursor-pointer';
+          els.tabWish.className = 'tab-para tab-inactive px-4 lg:px-5 py-1.5 cursor-pointer';
+          els.tabBlessing.className = 'tab-para tab-blessing-active px-4 lg:px-5 py-1.5 cursor-pointer';
           els.wallIcon.textContent = '💌';
           els.wallHeading.textContent = `${state.classId}班・班級祝福牆`;
           els.wallTotalUnit.textContent = '則祝福';
@@ -2883,6 +2902,49 @@
           syncSoundBtn();
           if (state.soundEnabled) SoundFX.click();
         });
+
+        // Fullscreen Toggle (Standard + Safari webkit + auto-hide on unsupported iOS)
+        const btnFullscreen = document.getElementById('btn-fullscreen-toggle');
+        const iconFsEnter = document.getElementById('icon-fs-enter');
+        const iconFsExit = document.getElementById('icon-fs-exit');
+        if (btnFullscreen) {
+          const docEl = document.documentElement;
+          const canFullscreen = Boolean(
+            (docEl.requestFullscreen || docEl.webkitRequestFullscreen) &&
+            document.fullscreenEnabled !== false &&
+            document.webkitFullscreenEnabled !== false
+          );
+          if (!canFullscreen) {
+            btnFullscreen.classList.add('hidden');
+          } else {
+            const isFullscreen = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const syncFullscreenUI = () => {
+              const active = isFullscreen();
+              if (iconFsEnter) iconFsEnter.classList.toggle('hidden', active);
+              if (iconFsExit) iconFsExit.classList.toggle('hidden', !active);
+              btnFullscreen.setAttribute('aria-label', active ? '退出全螢幕' : '進入全螢幕');
+              window.dispatchEvent(new Event('resize'));
+              requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+            };
+
+            btnFullscreen.addEventListener('click', () => {
+              SoundFX.click();
+              try {
+                if (!isFullscreen()) {
+                  const req = docEl.requestFullscreen ? docEl.requestFullscreen() : docEl.webkitRequestFullscreen();
+                  if (req && typeof req.catch === 'function') req.catch(() => {});
+                } else {
+                  const ex = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+                  if (ex && typeof ex.catch === 'function') ex.catch(() => {});
+                }
+              } catch (_) {}
+            });
+
+            document.addEventListener('fullscreenchange', syncFullscreenUI);
+            document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+            syncFullscreenUI();
+          }
+        }
 
         els.topicPillsBar.addEventListener('click', (e) => {
           const btn = e.target.closest('button[data-topic]');
