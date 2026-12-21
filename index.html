@@ -24,8 +24,9 @@
     };
   </script>
 
-  <!-- Three.js r128 UMD (for 3D celebratory popping capsule burst) -->
+  <!-- Three.js r128 UMD & ExcelJS (Formatted .xlsx Export) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
   <style>
     :root {
@@ -769,12 +770,6 @@
           </select>
         </div>
 
-        <!-- Custom Class Button -->
-        <button id="btn-custom-class" type="button"
-                class="glass-pill flex items-center gap-1 text-white font-bold rounded-full px-2.5 lg:px-3 py-1.5 text-xs lg:text-sm cursor-pointer whitespace-nowrap">
-          <span>✏️</span><span>自訂班級</span>
-        </button>
-
         <!-- Class QR Code Button (Kept!) -->
         <button id="btn-class-qr" type="button" title="顯示本班專屬 QR Code 供學生手機掃描"
                 class="glass-pill flex items-center gap-1 text-amber-200 font-bold rounded-full px-2.5 lg:px-3 py-1.5 text-xs lg:text-sm cursor-pointer whitespace-nowrap">
@@ -785,12 +780,6 @@
         <button id="btn-admin-open" type="button" title="老師管理後台（需輸入密碼）"
                 class="glass-pill flex items-center gap-1 text-cyan-200 font-bold rounded-full px-2.5 lg:px-3 py-1.5 text-xs lg:text-sm cursor-pointer whitespace-nowrap">
           <span>🔐</span><span>管理</span>
-        </button>
-
-        <!-- Export CSV Button -->
-        <button id="btn-export-csv" type="button"
-                class="glass-pill flex items-center gap-1 text-sky-50 font-bold rounded-full px-2.5 lg:px-3 py-1.5 text-xs lg:text-sm cursor-pointer whitespace-nowrap">
-          <span>⬇️</span><span>匯出 CSV</span>
         </button>
 
         <!-- Sound Toggle -->
@@ -1323,27 +1312,6 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- MODAL 4: CUSTOM CLASS MODAL                                         -->
-  <!-- =================================================================== -->
-  <div id="modal-custom-class" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="wall-panel w-full max-w-sm rounded-2xl p-5 relative">
-      <button id="close-class-modal" type="button" aria-label="關閉"
-              class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center cursor-pointer">
-        ✕
-      </button>
-      <h3 class="text-lg font-black text-amber-300 mb-1">✏️ 新增 / 切換自訂班級</h3>
-      <p class="text-xs text-sky-200/80 mb-4">輸入班級代號（如 711、812、908 或 資優班），系統將獨立保存該班資料並自動對應年級題庫。</p>
-      <form id="custom-class-form" class="space-y-3">
-        <input id="input-custom-class" type="text" required maxlength="12" placeholder="例如：711 或 808"
-               class="w-full bg-slate-900/85 border border-cyan-400/50 focus:border-amber-300 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
-        <button type="submit" class="w-full gel-btn btn-cyan rounded-xl py-2.5 font-black text-sm cursor-pointer">
-          確定切換班級
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- =================================================================== -->
   <!-- MODAL 5: CLASS QR CODE MODAL (Direct ?class= Link for Phones)       -->
   <!-- =================================================================== -->
   <div id="modal-qr" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
@@ -1383,7 +1351,7 @@
       <div id="admin-login-view" class="py-4 text-center max-w-sm mx-auto">
         <div class="text-4xl mb-2">🔐</div>
         <h3 class="text-xl font-black text-amber-300 mb-1">老師管理後台登入</h3>
-        <p class="text-xs text-sky-200/80 mb-4">請輸入管理密碼（預設：<code class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-200">2026</code>）</p>
+        <p class="text-xs text-sky-200/80 mb-4">請輸入管理密碼</p>
         <form id="admin-login-form" class="space-y-3">
           <input id="input-admin-pin" type="password" inputmode="numeric" required maxlength="12" placeholder="輸入管理密碼"
                  class="w-full text-center tracking-[0.35em] font-black bg-slate-900/85 border border-cyan-400/50 focus:border-amber-300 rounded-xl px-4 py-2.5 text-base text-white focus:outline-none" />
@@ -1394,12 +1362,12 @@
         </form>
       </div>
 
-      <!-- Step 2: Unlocked Admin Panel -->
-      <div id="admin-panel-view" class="hidden space-y-4">
+      <!-- Step 2: Unlocked Structured Admin Panel (4 Clear Sections) -->
+      <div id="admin-panel-view" class="hidden space-y-3.5">
         <div class="flex items-center justify-between pr-8 border-b border-cyan-400/25 pb-2.5">
           <div>
             <h3 class="text-lg sm:text-xl font-black text-amber-300">🛠️ 老師管理後台</h3>
-            <p class="text-xs text-sky-200/80">管理目前班級（<span id="admin-current-class" class="text-cyan-300 font-black">701</span>）留言、活動開關與雲端同步設定</p>
+            <p class="text-xs text-sky-200/80">目前檢視班級：<span id="admin-current-class" class="text-cyan-300 font-black">701</span></p>
           </div>
           <button id="btn-admin-logout" type="button"
                   class="px-3 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer">
@@ -1407,58 +1375,117 @@
           </button>
         </div>
 
-        <!-- Quick Settings Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900/70 border border-cyan-400/30 cursor-pointer">
-            <div>
-              <div class="text-sm font-black text-white">允許學生送出新留言</div>
-              <div class="text-[11px] text-sky-300/80">關閉後可暫停全班投稿</div>
-            </div>
-            <input id="admin-allow-posting" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
-          </label>
-
-          <div class="p-3 rounded-xl bg-slate-900/70 border border-cyan-400/30">
-            <label for="admin-new-pin" class="block text-xs font-bold text-sky-200 mb-1">修改管理密碼</label>
-            <div class="flex gap-1.5">
-              <input id="admin-new-pin" type="password" maxlength="12" placeholder="輸入新密碼"
-                     class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none" />
-              <button id="btn-save-pin" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">變更</button>
-            </div>
-          </div>
+        <!-- Structured Section Navigation Tabs -->
+        <div id="admin-nav-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-950/65 border border-cyan-400/25">
+          <button type="button" data-admin-tab="settings" class="admin-tab-btn py-1.5 px-2 rounded-lg text-xs font-black bg-amber-400 text-slate-950 cursor-pointer transition">⚙️ 活動設定</button>
+          <button type="button" data-admin-tab="classes"  class="admin-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold text-sky-200 hover:bg-slate-800 cursor-pointer transition">🏫 班級管理</button>
+          <button type="button" data-admin-tab="cards"    class="admin-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold text-sky-200 hover:bg-slate-800 cursor-pointer transition">📋 留言審核</button>
+          <button type="button" data-admin-tab="export"   class="admin-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold text-sky-200 hover:bg-slate-800 cursor-pointer transition">📊 匯出與雲端</button>
         </div>
 
-        <!-- Announcement & Cloud Sync URL -->
-        <div class="space-y-2.5 p-3 rounded-xl bg-slate-900/70 border border-cyan-400/30">
-          <div>
-            <label for="admin-announcement" class="block text-xs font-bold text-sky-200 mb-1">📢 頂部全班公告（留空即隱藏）</label>
+        <!-- SECTION 1: 活動與安全設定 -->
+        <section id="admin-sec-settings" class="admin-section space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30 cursor-pointer">
+              <div>
+                <div class="text-sm font-black text-white">允許學生送出新留言</div>
+                <div class="text-[11px] text-sky-300/80">關閉後可暫停全班投稿</div>
+              </div>
+              <input id="admin-allow-posting" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer" />
+            </label>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
+              <label for="admin-new-pin" class="block text-xs font-bold text-sky-200 mb-1.5">🔑 修改管理密碼</label>
+              <div class="flex gap-1.5">
+                <input id="admin-new-pin" type="password" maxlength="12" placeholder="輸入新密碼（至少 3 碼）"
+                       class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" />
+                <button id="btn-save-pin" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">變更</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
+            <label for="admin-announcement" class="block text-xs font-bold text-sky-200 mb-1.5">📢 頂部全班公告（留空即隱藏）</label>
             <div class="flex gap-2">
               <input id="admin-announcement" type="text" maxlength="80" placeholder="例如：請大家寫完自己的星願後，再寫一張給同學的祝福！"
                      class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none" />
-              <button id="btn-save-announcement" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs cursor-pointer whitespace-nowrap">儲存公告</button>
+              <button id="btn-save-announcement" type="button" class="px-3.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs cursor-pointer whitespace-nowrap">儲存公告</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: 班級批次管理 -->
+        <section id="admin-sec-classes" class="admin-section hidden space-y-3 p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-black text-amber-200">🏫 自訂班級批次管理（共 <span id="admin-class-count">0</span> 班）</h4>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-class-select-all" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-200 font-bold cursor-pointer">全選</button>
+              <button id="btn-class-unselect-all" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-200 font-bold cursor-pointer">取消全選</button>
+              <button id="btn-class-batch-delete" type="button" class="px-2.5 py-1 rounded bg-rose-500/25 hover:bg-rose-500 border border-rose-400/50 text-[11px] text-rose-200 hover:text-white font-bold cursor-pointer transition">🗑️ 批次刪除勾選</button>
+              <button id="btn-class-reset-default" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-amber-500/30 text-[11px] text-amber-200 font-bold cursor-pointer">↺ 恢復預設</button>
             </div>
           </div>
 
           <div>
-            <label for="admin-cloud-url" class="block text-xs font-bold text-sky-200 mb-1">☁️ Google Apps Script 同步網址（/exec）</label>
+            <label for="admin-batch-classes" class="block text-[11px] font-bold text-sky-200/85 mb-1">批次新增班級（支援逗號／空白／換行，或區間如 <code class="px-1 rounded bg-slate-800 text-amber-200">701-714</code>、<code class="px-1 rounded bg-slate-800 text-amber-200">801, 802, 資優班</code>）</label>
             <div class="flex gap-2">
-              <input id="admin-cloud-url" type="text" placeholder="https://script.google.com/macros/s/.../exec"
-                     class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none" />
-              <button id="btn-save-cloud-url" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer whitespace-nowrap">儲存並同步</button>
+              <input id="admin-batch-classes" type="text" placeholder="例如：701-714, 801-810, 資優班"
+                     class="flex-1 bg-slate-950/80 border border-cyan-400/35 focus:border-amber-300 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none" />
+              <button id="btn-class-batch-add" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:brightness-105 text-slate-950 font-black text-xs cursor-pointer whitespace-nowrap">➕ 批次新增</button>
             </div>
           </div>
-        </div>
 
-        <!-- Card Moderation List -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="text-sm font-black text-sky-100">📋 本班留言審核管理（<span id="admin-card-count">0</span> 筆）</h4>
+          <div id="admin-classes-grid" class="max-h-44 overflow-y-auto modal-scroll flex flex-wrap gap-1.5 pt-1"></div>
+        </section>
+
+        <!-- SECTION 3: 本班留言審核與管理 -->
+        <section id="admin-sec-cards" class="admin-section hidden space-y-2.5 p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-black text-sky-100">📋 本班留言審核（<span id="admin-card-count">0</span> 筆）</h4>
             <div class="flex items-center gap-2">
               <button id="btn-admin-sync-now" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 text-xs font-bold cursor-pointer">🔄 立即同步</button>
               <button id="btn-admin-clear-class" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 border border-rose-400/50 text-rose-200 text-xs font-bold cursor-pointer">🧹 清空本班本機</button>
             </div>
           </div>
-          <div id="admin-cards-list" class="max-h-56 overflow-y-auto modal-scroll space-y-1.5 pr-1"></div>
-        </div>
+          <div id="admin-cards-list" class="max-h-60 overflow-y-auto modal-scroll space-y-1.5 pr-1"></div>
+        </section>
+
+        <!-- SECTION 4: 資料匯出（單班／全部）與雲端同步 -->
+        <section id="admin-sec-export" class="admin-section hidden space-y-3">
+          <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30 space-y-3">
+            <div>
+              <h4 class="text-sm font-black text-amber-200 mb-0.5">📥 匯出活動紀錄（依班級或全部匯出）</h4>
+              <p class="text-[11px] text-sky-200/80">支援精美排版 Excel（.xlsx，自動分表與欄寬換行）及純文字 CSV（含 UTF-8 BOM）。</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <label for="admin-export-scope" class="text-xs font-bold text-sky-200 whitespace-nowrap">匯出範圍：</label>
+              <select id="admin-export-scope"
+                      class="flex-1 bg-slate-950/85 border border-cyan-400/45 focus:border-amber-300 rounded-lg px-3 py-2 text-xs font-bold text-white focus:outline-none cursor-pointer">
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="btn-admin-export-xlsx" type="button"
+                      class="gel-btn btn-gold rounded-xl py-2.5 px-3 text-xs sm:text-sm font-black cursor-pointer">
+                📊 匯出排版 Excel (.xlsx)
+              </button>
+              <button id="btn-admin-export-csv" type="button"
+                      class="gel-btn btn-cyan rounded-xl py-2.5 px-3 text-xs sm:text-sm font-black cursor-pointer">
+                📄 匯出純文字 CSV (.csv)
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/75 border border-cyan-400/30">
+            <label for="admin-cloud-url" class="block text-xs font-bold text-sky-200 mb-1.5">☁️ Google Apps Script 同步網址（/exec）</label>
+            <div class="flex gap-2">
+              <input id="admin-cloud-url" type="text" placeholder="https://script.google.com/macros/s/.../exec"
+                     class="flex-1 bg-slate-950/80 border border-cyan-400/35 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none" />
+              <button id="btn-save-cloud-url" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer whitespace-nowrap">儲存並同步</button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -1579,20 +1606,34 @@
       const SOUND_KEY = 'youth_gacha_sound_enabled';
       const ADMIN_SETTINGS_KEY = 'youth_gacha_admin_settings';
 
+      function getDefaultClassList() {
+        const list = ['示範班'];
+        for (let g of [7, 8, 9]) {
+          for (let c = 1; c <= 14; c++) list.push(`${g}${String(c).padStart(2, '0')}`);
+        }
+        return list;
+      }
+
       function loadAdminSettings() {
         const defaults = {
           adminPin: '2026',
           allowPosting: true,
           announcement: '',
-          cloudSyncUrl: GAS_API_URL
+          cloudSyncUrl: GAS_API_URL,
+          classes: getDefaultClassList()
         };
         try {
           const saved = JSON.parse(localStorage.getItem(ADMIN_SETTINGS_KEY) || '{}');
+          const legacyCustom = JSON.parse(localStorage.getItem(CUSTOM_CLASSES_KEY) || '[]');
+          let classes = Array.isArray(saved.classes) && saved.classes.length > 0
+            ? saved.classes
+            : Array.from(new Set([...defaults.classes, ...(Array.isArray(legacyCustom) ? legacyCustom : [])]));
           return {
             adminPin: saved.adminPin || defaults.adminPin,
             allowPosting: saved.allowPosting !== undefined ? Boolean(saved.allowPosting) : true,
             announcement: typeof saved.announcement === 'string' ? saved.announcement : '',
-            cloudSyncUrl: typeof saved.cloudSyncUrl === 'string' && saved.cloudSyncUrl.trim() ? saved.cloudSyncUrl.trim() : defaults.cloudSyncUrl
+            cloudSyncUrl: typeof saved.cloudSyncUrl === 'string' && saved.cloudSyncUrl.trim() ? saved.cloudSyncUrl.trim() : defaults.cloudSyncUrl,
+            classes
           };
         } catch (_) {
           return defaults;
@@ -1772,7 +1813,43 @@
           return true;
         }
 
-        return { getUrl, isEnabled, fetchClassCards, pushCard, deleteCard, queueReaction, startPolling, checkCooldown };
+        async function fetchAllCards() {
+          if (isEnabled()) {
+            try {
+              const url = `${getUrl()}?action=listAll&_t=${Date.now()}`;
+              const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+              if (res.ok) {
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.cards)) {
+                  return data.cards;
+                }
+              }
+            } catch (err) {
+              console.warn('CloudSync fetchAllCards failed, using localStorage:', err);
+            }
+          }
+          // Fallback: aggregate all classes stored in localStorage
+          const all = [];
+          const seenIds = new Set();
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith(STORAGE_PREFIX)) continue;
+            try {
+              const arr = JSON.parse(localStorage.getItem(k) || '[]');
+              if (Array.isArray(arr)) {
+                arr.forEach(c => {
+                  if (c && c.id && !seenIds.has(c.id)) {
+                    seenIds.add(c.id);
+                    all.push(c);
+                  }
+                });
+              }
+            } catch (_) {}
+          }
+          return all.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        }
+
+        return { getUrl, isEnabled, fetchClassCards, fetchAllCards, pushCard, deleteCard, queueReaction, startPolling, checkCooldown };
       })();
 
       function buildSeedCards701() {
@@ -2431,11 +2508,9 @@
       }
 
       function populateClassDropdown() {
-        const defaultClasses = ['示範班'];
-        for (let g of [7, 8, 9]) {
-          for (let c = 1; c <= 14; c++) defaultClasses.push(`${g}${String(c).padStart(2, '0')}`);
-        }
-        const all = Array.from(new Set([...defaultClasses, ...state.customClasses]));
+        const all = Array.isArray(adminSettings.classes) && adminSettings.classes.length > 0
+          ? [...adminSettings.classes]
+          : getDefaultClassList();
         if (!all.includes(state.classId)) all.push(state.classId);
         els.classSelect.innerHTML = all.map(id => {
           const label = /班$/.test(id) ? id : `${id} 班`;
@@ -2808,27 +2883,200 @@
       }
 
       /* ================================================================
-       * 9. CSV EXPORT (UTF-8 BOM \uFEFF)
+       * 9. FORMATTED EXCEL (.xlsx) EXPORT (with UTF-8 BOM CSV fallback)
        * ================================================================ */
-      function exportClassCSV() {
-        const cards = loadClassCards(state.classId);
+      async function exportClassCSV(scope = state.classId, format = 'xlsx') {
+        const isAll = (scope === 'ALL');
+        let cards = [];
+        if (isAll) {
+          cards = await CloudSync.fetchAllCards();
+        } else {
+          if (CloudSync.isEnabled()) {
+            await CloudSync.fetchClassCards(scope, true);
+          }
+          cards = loadClassCards(scope);
+        }
+
+        const scopeLabel = isAll ? '全校全部班級' : (/班$/.test(scope) ? scope : `${scope} 班`);
+        const fileTag = isAll ? '全部班級' : `${scope}班`;
+
         if (cards.length === 0) {
-          alert(`${state.classId} 班目前還沒有任何紀錄可匯出喔！`);
+          alert(`${scopeLabel}目前還沒有任何紀錄可匯出喔！`);
           return;
         }
-        const headers = ['班級', '牆別(星願/祝福)', '時間', '學生姓名', '祝福對象', '主題分類', '抽中題目', '內容', '按讚總數'];
+
+        const formatTime = (iso) => {
+          if (!iso) return '';
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return String(iso);
+          const pad = (n) => String(n).padStart(2, '0');
+          return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        };
+
+        const formatRecipient = (c) => {
+          if (c.wallType !== 'blessing') return '';
+          const parts = [];
+          if (c.recipientClass && c.recipientClass !== c.classId) parts.push(`${c.recipientClass}班`);
+          if (c.recipientSeat) parts.push(`${c.recipientSeat}號`);
+          parts.push(c.recipient || '全班同學');
+          return parts.join(' ');
+        };
+
+        // Preferred: Formatted native Excel (.xlsx) via ExcelJS
+        if (format === 'xlsx' && window.ExcelJS) {
+          try {
+            const wb = new window.ExcelJS.Workbook();
+            wb.creator = '2026 歲末感恩扭蛋機';
+            wb.created = new Date();
+
+            const classLabel = scopeLabel;
+            const nowStr = formatTime(new Date().toISOString());
+            const wishCards = cards.filter(c => c.wallType !== 'blessing');
+            const blessingCards = cards.filter(c => c.wallType === 'blessing');
+
+            const cols = [
+              { header: '班級',     key: 'classId',  width: 10, align: 'center' },
+              { header: '牆別',     key: 'wall',     width: 10, align: 'center' },
+              { header: '時間',     key: 'time',     width: 20, align: 'center' },
+              { header: '座號',     key: 'seatNo',   width: 8,  align: 'center' },
+              { header: '學生姓名', key: 'author',   width: 14, align: 'center' },
+              { header: '祝福對象', key: 'recipient',width: 18, align: 'center' },
+              { header: '主題分類', key: 'category', width: 15, align: 'center' },
+              { header: '抽中題目', key: 'prompt',   width: 34, align: 'left'   },
+              { header: '內容',     key: 'content',  width: 48, align: 'left'   },
+              { header: '按讚總數', key: 'likes',    width: 11, align: 'center' },
+            ];
+
+            const thinBorder = {
+              top:    { style: 'thin', color: { argb: 'FFCBD5E1' } },
+              left:   { style: 'thin', color: { argb: 'FFCBD5E1' } },
+              bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+              right:  { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            };
+
+            const buildSheet = (sheetName, list, subtitle) => {
+              const ws = wb.addWorksheet(sheetName, {
+                views: [{ state: 'frozen', ySplit: 3 }]
+              });
+
+              ws.columns = cols.map(c => ({ key: c.key, width: c.width }));
+
+              // Row 1: Title Banner
+              ws.mergeCells('A1:J1');
+              const titleCell = ws.getCell('A1');
+              titleCell.value = `2026 歲末感恩・青春星願扭蛋機｜${classLabel}（${sheetName}）`;
+              titleCell.font = { name: '微軟正黑體', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+              titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF162B4D' } };
+              titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+              ws.getRow(1).height = 34;
+
+              // Row 2: Export Info & Summary
+              ws.mergeCells('A2:J2');
+              const subCell = ws.getCell('A2');
+              subCell.value = `匯出時間：${nowStr}　｜　${subtitle}`;
+              subCell.font = { name: '微軟正黑體', size: 10, bold: true, color: { argb: 'FF1E3A5F' } };
+              subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+              subCell.alignment = { vertical: 'middle', horizontal: 'center' };
+              ws.getRow(2).height = 22;
+
+              // Row 3: Column Headers
+              const headerRow = ws.getRow(3);
+              headerRow.values = cols.map(c => c.header);
+              headerRow.height = 26;
+              headerRow.eachCell((cell) => {
+                cell.font = { name: '微軟正黑體', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                cell.border = thinBorder;
+              });
+
+              ws.autoFilter = 'A3:J3';
+
+              // Data Rows
+              list.forEach((c, idx) => {
+                const r = c.reactions || {};
+                const totalLikes = (r.like || 0) + (r.clap || 0) + (r.laugh || 0) + (r.star || 0);
+                const isBlessing = c.wallType === 'blessing';
+                const row = ws.addRow({
+                  classId: c.classId || state.classId,
+                  wall: isBlessing ? '💌 祝福' : '🌟 星願',
+                  time: formatTime(c.createdAt),
+                  seatNo: c.seatNo || '',
+                  author: c.author || '',
+                  recipient: formatRecipient(c),
+                  category: c.category || '',
+                  prompt: c.promptQuestion || '',
+                  content: c.content || '',
+                  likes: totalLikes
+                });
+
+                // Estimate comfortable wrapped row height
+                const maxLines = Math.max(
+                  1,
+                  Math.ceil((c.content || '').length / 22),
+                  Math.ceil((c.promptQuestion || '').length / 16)
+                );
+                row.height = Math.max(26, maxLines * 19 + 10);
+
+                const zebraBg = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+                row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                  const colDef = cols[colNumber - 1];
+                  cell.font = { name: '微軟正黑體', size: 11, color: { argb: 'FF0F172A' } };
+                  cell.alignment = {
+                    vertical: 'middle',
+                    horizontal: colDef ? colDef.align : 'left',
+                    wrapText: true
+                  };
+                  cell.border = thinBorder;
+                  if (colNumber === 2) {
+                    cell.fill = {
+                      type: 'pattern',
+                      pattern: 'solid',
+                      fgColor: { argb: isBlessing ? 'FFFFE4E6' : 'FFFEF3C7' }
+                    };
+                    cell.font = { name: '微軟正黑體', size: 11, bold: true, color: { argb: isBlessing ? 'FF9F1239' : 'FF92400E' } };
+                  } else {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraBg } };
+                  }
+                });
+              });
+            };
+
+            buildSheet('全部紀錄', cards, `共 ${cards.length} 筆（星願 ${wishCards.length} 筆、祝福 ${blessingCards.length} 筆）`);
+            buildSheet('星願牆', wishCards, `共 ${wishCards.length} 筆星願`);
+            buildSheet('祝福牆', blessingCards, `共 ${blessingCards.length} 筆祝福`);
+
+            const buf = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `2026歲末感恩扭蛋機_${fileTag}紀錄.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            SoundFX.like();
+            return;
+          } catch (err) {
+            console.warn('ExcelJS export failed, falling back to CSV:', err);
+          }
+        }
+
+        // Fallback: UTF-8 BOM CSV if offline / CDN blocked
+        const headers = ['班級', '牆別(星願/祝福)', '時間', '座號', '學生姓名', '祝福對象', '主題分類', '抽中題目', '內容', '按讚總數'];
         const csvEscape = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
 
         const rows = cards.map(c => {
           const r = c.reactions || {};
           const totalLikes = (r.like || 0) + (r.clap || 0) + (r.laugh || 0) + (r.star || 0);
-          const timeStr = c.createdAt ? new Date(c.createdAt).toLocaleString('zh-TW', { hour12: false }) : '';
           return [
             c.classId,
             c.wallType === 'blessing' ? '祝福' : '星願',
-            timeStr,
+            formatTime(c.createdAt),
+            c.seatNo || '',
             c.author,
-            c.wallType === 'blessing' ? (c.recipient || '全班同學') : '',
+            formatRecipient(c),
             c.category || '',
             c.promptQuestion || '',
             c.content || '',
@@ -2841,7 +3089,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `2026歲末感恩扭蛋機_${state.classId}班紀錄.csv`;
+        a.download = `2026歲末感恩扭蛋機_${fileTag}紀錄.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2862,37 +3110,7 @@
           CloudSync.fetchClassCards(state.classId);
         });
 
-        els.btnCustomClass.addEventListener('click', () => {
-          SoundFX.click();
-          els.inputCustomClass.value = '';
-          els.modalCustomClass.classList.remove('hidden');
-          els.modalCustomClass.classList.add('flex');
-          setTimeout(() => els.inputCustomClass.focus(), 50);
-        });
-        els.closeClassModal.addEventListener('click', () => {
-          els.modalCustomClass.classList.add('hidden');
-          els.modalCustomClass.classList.remove('flex');
-        });
-        els.customClassForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const val = els.inputCustomClass.value.trim().replace(/班$/, '');
-          if (!val) return;
-          if (!state.customClasses.includes(val)) {
-            state.customClasses.push(val);
-            localStorage.setItem(CUSTOM_CLASSES_KEY, JSON.stringify(state.customClasses));
-          }
-          state.classId = val;
-          localStorage.setItem(CURRENT_CLASS_KEY, val);
-          state.page = 1;
-          populateClassDropdown();
-          renderWall();
-          CloudSync.fetchClassCards(state.classId);
-          els.modalCustomClass.classList.add('hidden');
-          els.modalCustomClass.classList.remove('flex');
-          SoundFX.like();
-        });
-
-        els.btnExportCsv.addEventListener('click', exportClassCSV);
+        if (els.btnExportCsv) els.btnExportCsv.addEventListener('click', () => exportClassCSV(state.classId, 'xlsx'));
 
         const syncSoundBtn = () => { els.btnSoundToggle.textContent = state.soundEnabled ? '🔊' : '🔇'; };
         syncSoundBtn();
@@ -3204,6 +3422,96 @@
         const adminCardsList = document.getElementById('admin-cards-list');
         const btnAdminSyncNow = document.getElementById('btn-admin-sync-now');
         const btnAdminClearClass = document.getElementById('btn-admin-clear-class');
+        const adminClassCount = document.getElementById('admin-class-count');
+        const adminClassesGrid = document.getElementById('admin-classes-grid');
+        const adminBatchClassesInput = document.getElementById('admin-batch-classes');
+        const btnClassBatchAdd = document.getElementById('btn-class-batch-add');
+        const btnClassSelectAll = document.getElementById('btn-class-select-all');
+        const btnClassUnselectAll = document.getElementById('btn-class-unselect-all');
+        const btnClassBatchDelete = document.getElementById('btn-class-batch-delete');
+        const btnClassResetDefault = document.getElementById('btn-class-reset-default');
+        const adminNavTabs = document.getElementById('admin-nav-tabs');
+        const adminExportScope = document.getElementById('admin-export-scope');
+        const btnAdminExportXlsx = document.getElementById('btn-admin-export-xlsx');
+        const btnAdminExportCsv = document.getElementById('btn-admin-export-csv');
+        let activeAdminTab = 'settings';
+
+        function switchAdminTab(tabKey) {
+          activeAdminTab = tabKey;
+          const map = {
+            settings: 'admin-sec-settings',
+            classes: 'admin-sec-classes',
+            cards: 'admin-sec-cards',
+            export: 'admin-sec-export'
+          };
+          Object.entries(map).forEach(([k, secId]) => {
+            const sec = document.getElementById(secId);
+            if (sec) sec.classList.toggle('hidden', k !== tabKey);
+          });
+          if (adminNavTabs) {
+            adminNavTabs.querySelectorAll('.admin-tab-btn').forEach(btn => {
+              const active = btn.dataset.adminTab === tabKey;
+              btn.className = active
+                ? 'admin-tab-btn py-1.5 px-2 rounded-lg text-xs font-black bg-amber-400 text-slate-950 cursor-pointer transition'
+                : 'admin-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold text-sky-200 hover:bg-slate-800 cursor-pointer transition';
+            });
+          }
+        }
+
+        function populateAdminExportScope() {
+          if (!adminExportScope) return;
+          const list = Array.isArray(adminSettings.classes) && adminSettings.classes.length > 0
+            ? adminSettings.classes
+            : getDefaultClassList();
+          const curLabel = /班$/.test(state.classId) ? state.classId : `${state.classId} 班`;
+          const opts = [
+            `<option value="${escapeHtml(state.classId)}" class="bg-slate-900 text-white">📌 目前班級（${escapeHtml(curLabel)}）</option>`,
+            `<option value="ALL" class="bg-slate-900 text-amber-300 font-bold">🌐 全部班級（全校彙整匯出）</option>`,
+            ...list.filter(c => c !== state.classId).map(c => {
+              const lb = /班$/.test(c) ? c : `${c} 班`;
+              return `<option value="${escapeHtml(c)}" class="bg-slate-900 text-white">🏫 ${escapeHtml(lb)}</option>`;
+            })
+          ];
+          adminExportScope.innerHTML = opts.join('');
+        }
+
+        function parseBatchClassInput(raw) {
+          const tokens = String(raw || '').split(/[\s,，、;；\n]+/).map(t => t.trim()).filter(Boolean);
+          const result = [];
+          for (const tok of tokens) {
+            const rangeMatch = tok.match(/^(\d{2,4})\s*[-~～到]\s*(\d{2,4})$/);
+            if (rangeMatch) {
+              const start = parseInt(rangeMatch[1], 10);
+              const end = parseInt(rangeMatch[2], 10);
+              const padLen = rangeMatch[1].length;
+              if (!isNaN(start) && !isNaN(end) && end >= start && (end - start) <= 60) {
+                for (let n = start; n <= end; n++) {
+                  result.push(String(n).padStart(padLen, '0'));
+                }
+                continue;
+              }
+            }
+            const clean = tok.replace(/班$/, '').slice(0, 12);
+            if (clean) result.push(clean);
+          }
+          return Array.from(new Set(result));
+        }
+
+        function renderAdminClassesGrid() {
+          if (!adminClassesGrid) return;
+          const list = adminSettings.classes || [];
+          if (adminClassCount) adminClassCount.textContent = list.length;
+          adminClassesGrid.innerHTML = list.map(cid => {
+            const label = /班$/.test(cid) ? cid : `${cid}班`;
+            const isCur = cid === state.classId;
+            return `
+              <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none transition ${isCur ? 'bg-amber-400/20 border-amber-300/70 text-amber-200' : 'bg-slate-950/75 border-slate-700 text-sky-100 hover:border-cyan-400/60'}">
+                <input type="checkbox" class="admin-class-chk w-3.5 h-3.5 accent-rose-500 cursor-pointer" value="${escapeHtml(cid)}" />
+                <span>${escapeHtml(label)}</span>
+              </label>
+            `;
+          }).join('');
+        }
 
         function renderAnnouncementBar() {
           const bar = document.getElementById('announcement-bar');
@@ -3224,6 +3532,9 @@
           adminAllowPosting.checked = adminSettings.allowPosting;
           adminAnnouncement.value = adminSettings.announcement || '';
           adminCloudUrl.value = adminSettings.cloudSyncUrl || '';
+          renderAdminClassesGrid();
+          populateAdminExportScope();
+          switchAdminTab(activeAdminTab);
 
           const cards = loadClassCards(state.classId);
           adminCardCount.textContent = cards.length;
@@ -3331,6 +3642,102 @@
             SoundFX.click();
             await CloudSync.deleteCard(state.classId, id);
           });
+
+          // Batch Class Add / Delete Handlers
+          if (btnClassBatchAdd && adminBatchClassesInput) {
+            btnClassBatchAdd.addEventListener('click', () => {
+              const incoming = parseBatchClassInput(adminBatchClassesInput.value);
+              if (incoming.length === 0) {
+                alert('請輸入要新增的班級代號（例如：701-714 或 801, 802, 資優班）');
+                return;
+              }
+              const existing = new Set(adminSettings.classes || []);
+              let addedCount = 0;
+              incoming.forEach(c => {
+                if (!existing.has(c)) {
+                  existing.add(c);
+                  addedCount++;
+                }
+              });
+              adminSettings.classes = Array.from(existing);
+              saveAdminSettings(adminSettings);
+              adminBatchClassesInput.value = '';
+              populateClassDropdown();
+              renderAdminClassesGrid();
+              SoundFX.like();
+              alert(addedCount > 0 ? `已批次新增 ${addedCount} 個班級！` : '輸入的班級皆已存在清單中。');
+            });
+          }
+
+          if (btnClassSelectAll) {
+            btnClassSelectAll.addEventListener('click', () => {
+              adminClassesGrid.querySelectorAll('.admin-class-chk').forEach(chk => { chk.checked = true; });
+            });
+          }
+          if (btnClassUnselectAll) {
+            btnClassUnselectAll.addEventListener('click', () => {
+              adminClassesGrid.querySelectorAll('.admin-class-chk').forEach(chk => { chk.checked = false; });
+            });
+          }
+          if (btnClassBatchDelete) {
+            btnClassBatchDelete.addEventListener('click', () => {
+              const checked = Array.from(adminClassesGrid.querySelectorAll('.admin-class-chk:checked')).map(el => el.value);
+              if (checked.length === 0) {
+                alert('請先勾選要刪除的班級！');
+                return;
+              }
+              const remaining = (adminSettings.classes || []).filter(c => !checked.includes(c));
+              if (remaining.length === 0) {
+                alert('至少必須保留 1 個班級，無法全部刪除喔！');
+                return;
+              }
+              if (!confirm(`確定要從選單批次移除這 ${checked.length} 個班級嗎？（不會刪除 Google 試算表已存紀錄）`)) return;
+              adminSettings.classes = remaining;
+              saveAdminSettings(adminSettings);
+              if (!remaining.includes(state.classId)) {
+                state.classId = remaining[0];
+                localStorage.setItem(CURRENT_CLASS_KEY, state.classId);
+                state.page = 1;
+              }
+              populateClassDropdown();
+              renderWall();
+              renderAdminPanel();
+              SoundFX.click();
+            });
+          }
+          if (btnClassResetDefault) {
+            btnClassResetDefault.addEventListener('click', () => {
+              if (!confirm('確定要恢復預設班級清單（示範班 + 701–914）嗎？')) return;
+              adminSettings.classes = getDefaultClassList();
+              saveAdminSettings(adminSettings);
+              populateClassDropdown();
+              renderAdminClassesGrid();
+              populateAdminExportScope();
+              SoundFX.like();
+            });
+          }
+
+          // Structured Admin Section Tabs
+          if (adminNavTabs) {
+            adminNavTabs.addEventListener('click', (e) => {
+              const btn = e.target.closest('button[data-admin-tab]');
+              if (!btn) return;
+              SoundFX.click();
+              switchAdminTab(btn.dataset.adminTab);
+            });
+          }
+
+          // Admin Export (Selected Class or ALL Classes, Excel or CSV)
+          if (btnAdminExportXlsx && adminExportScope) {
+            btnAdminExportXlsx.addEventListener('click', () => {
+              exportClassCSV(adminExportScope.value || state.classId, 'xlsx');
+            });
+          }
+          if (btnAdminExportCsv && adminExportScope) {
+            btnAdminExportCsv.addEventListener('click', () => {
+              exportClassCSV(adminExportScope.value || state.classId, 'csv');
+            });
+          }
         }
         renderAnnouncementBar();
 
