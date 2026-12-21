@@ -761,14 +761,14 @@
 
       <!-- Right Toolbar -->
       <div class="flex flex-wrap items-center justify-end gap-1.5 lg:gap-2 pl-3 lg:pl-0 py-1.5 lg:py-0">
-        <!-- Class Selector -->
+        <!-- Class Selector & Open-Mode Indicator -->
         <div class="glass-pill flex items-center rounded-full px-3 py-1.5">
           <span class="text-amber-300 mr-1 text-sm">🏫</span>
-          <label for="class-select" class="text-xs lg:text-sm text-sky-100 font-bold mr-1 whitespace-nowrap">班級：</label>
+          <label id="class-mode-label" for="class-select" class="text-xs lg:text-sm text-sky-100 font-bold mr-1 whitespace-nowrap">目前班級：</label>
           <select id="class-select"
-                  class="bg-transparent text-white font-black text-xs lg:text-sm focus:outline-none cursor-pointer pr-1 disabled:opacity-90 disabled:cursor-not-allowed">
+                  class="bg-transparent text-white font-black text-xs lg:text-sm focus:outline-none cursor-pointer pr-1 disabled:opacity-95 disabled:cursor-not-allowed">
           </select>
-          <span id="class-lock-badge" title="本堂已鎖定僅供此班使用" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-[10px] font-black text-amber-200 whitespace-nowrap">🔒 限本班</span>
+          <span id="class-lock-badge" title="目前開放留言班級狀態" class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/55 text-[10px] font-black text-emerald-200 whitespace-nowrap">🌐 自由選班</span>
         </div>
 
         <!-- Class QR Code Button (Kept!) -->
@@ -1530,6 +1530,19 @@
   </div>
 
   <!-- =================================================================== -->
+  <!-- MODAL 7: STICKY NOTE ZOOM-IN READER MODAL (Click any note to read)  -->
+  <!-- =================================================================== -->
+  <div id="modal-card-reader" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/82 backdrop-blur-md p-4 sm:p-6">
+    <div id="card-reader-box" class="relative w-full max-w-2xl transition-all duration-200">
+      <button id="close-card-reader" type="button" aria-label="關閉放大檢視"
+              class="absolute -top-4 -right-3 sm:-top-5 sm:-right-5 w-11 h-11 rounded-full bg-slate-900 hover:bg-slate-700 border-2 border-cyan-300/70 text-white text-lg font-black shadow-xl flex items-center justify-center cursor-pointer z-20">
+        ✕
+      </button>
+      <div id="card-reader-content"></div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
   <!-- APPLICATION SCRIPT                                                  -->
   <!-- =================================================================== -->
   <script>
@@ -1655,7 +1668,6 @@
 
       function loadAdminSettings() {
         const defaults = {
-          adminPin: '2026',
           allowPosting: true,
           lockClass: false,
           openToAll: true,
@@ -1671,7 +1683,6 @@
             ? saved.classes
             : Array.from(new Set([...defaults.classes, ...(Array.isArray(legacyCustom) ? legacyCustom : [])]));
           return {
-            adminPin: saved.adminPin || defaults.adminPin,
             allowPosting: saved.allowPosting !== undefined ? Boolean(saved.allowPosting) : true,
             lockClass: Boolean(saved.lockClass),
             openToAll: saved.openToAll !== undefined ? Boolean(saved.openToAll) : true,
@@ -1691,6 +1702,7 @@
 
       const adminSettings = loadAdminSettings();
       let isAdminUnlocked = false;
+      let sessionAdminPin = ''; // 僅存於當次記憶體，絕不寫死在程式碼或 localStorage
 
       /* ================================================================
        * 2. STATE MANAGEMENT
@@ -1808,13 +1820,41 @@
           }
         }
 
+        async function verifyAdmin(pin) {
+          if (!isEnabled()) return { ok: false, error: '尚未設定 Google Apps Script 同步網址' };
+          try {
+            const res = await fetch(getUrl(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'verifyAdmin', adminPin: pin })
+            });
+            return await res.json();
+          } catch (err) {
+            return { ok: false, error: '無法連線至 Google Apps Script 驗證密碼' };
+          }
+        }
+
+        async function changePin(oldPin, newPin) {
+          if (!isEnabled()) return { ok: false, error: '尚未啟用雲端同步' };
+          try {
+            const res = await fetch(getUrl(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'changePin', adminPin: oldPin, newPin })
+            });
+            return await res.json();
+          } catch (err) {
+            return { ok: false, error: '無法連線更新試算表密碼' };
+          }
+        }
+
         async function deleteCard(classId, id) {
           if (!isEnabled()) return;
           try {
             await fetch(getUrl(), {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'delete', classId, id, adminPin: adminSettings.adminPin })
+              body: JSON.stringify({ action: 'delete', classId, id, adminPin: sessionAdminPin })
             });
           } catch (err) {
             console.warn('CloudSync deleteCard failed:', err);
@@ -1907,16 +1947,16 @@
             const res = await fetch(getUrl(), {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: 'setAccess', adminPin: adminSettings.adminPin, accessConfig })
+              body: JSON.stringify({ action: 'setAccess', adminPin: sessionAdminPin, accessConfig })
             });
             return await res.json();
           } catch (err) {
             console.warn('CloudSync saveAccessConfig failed:', err);
-            return { ok: false };
+            return { ok: false, error: '網路連線異常' };
           }
         }
 
-        return { getUrl, isEnabled, fetchClassCards, fetchAllCards, pushCard, deleteCard, saveAccessConfig, queueReaction, startPolling, checkCooldown };
+        return { getUrl, isEnabled, fetchClassCards, fetchAllCards, pushCard, deleteCard, verifyAdmin, changePin, saveAccessConfig, queueReaction, startPolling, checkCooldown };
       })();
 
       function buildSeedCards701() {
@@ -2575,11 +2615,23 @@
       }
 
       function populateClassDropdown() {
-        const all = Array.isArray(adminSettings.classes) && adminSettings.classes.length > 0
+        const allFull = Array.isArray(adminSettings.classes) && adminSettings.classes.length > 0
           ? [...adminSettings.classes]
           : getDefaultClassList();
-        if (!all.includes(state.classId)) all.push(state.classId);
-        els.classSelect.innerHTML = all.map(id => {
+
+        // When restricted to specific allowed classes, show only those open classes in the top bar
+        let visibleList = allFull;
+        if (!adminSettings.openToAll && Array.isArray(adminSettings.allowedClasses) && adminSettings.allowedClasses.length > 0) {
+          visibleList = [...adminSettings.allowedClasses];
+          if (!visibleList.includes(state.classId)) {
+            state.classId = visibleList[0];
+            localStorage.setItem(CURRENT_CLASS_KEY, state.classId);
+          }
+        } else if (!visibleList.includes(state.classId)) {
+          visibleList.push(state.classId);
+        }
+
+        els.classSelect.innerHTML = visibleList.map(id => {
           const label = /班$/.test(id) ? id : `${id} 班`;
           return `<option value="${escapeHtml(id)}" class="bg-slate-900 text-white" ${id === state.classId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
         }).join('');
@@ -2701,7 +2753,8 @@
           const r = card.reactions || { like: 0, clap: 0, laugh: 0, star: 0 };
 
           return `
-            <article class="sticky-card ${colorObj.cls} p-3 flex flex-col justify-between text-slate-900 min-h-[160px] lg:min-h-0"
+            <article data-card-id="${escapeHtml(card.id)}" title="點擊放大閱讀全文"
+                     class="sticky-card ${colorObj.cls} p-3 flex flex-col justify-between text-slate-900 min-h-[160px] lg:min-h-0 cursor-pointer"
                      style="transform: rotate(${rot}deg);">
               <div class="pushpin" style="background: ${colorObj.pin};"></div>
               ${hasClip ? paperclipSVG(i === 2) : ''}
@@ -2713,9 +2766,9 @@
                   </span>
                   <div class="min-w-0 flex-1 leading-tight">
                     <div class="font-black text-slate-900 leading-tight" style="font-size: clamp(0.72rem, 0.82vw, 1.02rem);">
-                      ${escapeHtml(card.classId)} ${escapeHtml(card.author)}・${escapeHtml(card.category)}
+                      ${escapeHtml(card.classId)} ${card.seatNo ? escapeHtml(card.seatNo) + '號 ' : ''}${escapeHtml(card.author)}・${escapeHtml(card.category)}
                     </div>
-                    ${card.wallType === 'blessing' ? `<div class="text-[11px] font-black text-rose-700 truncate">💌 給 ${escapeHtml(card.recipient || '全班同學')}</div>` : ''}
+                    ${card.wallType === 'blessing' ? `<div class="text-[11px] font-black text-rose-700 truncate">💌 給 ${card.recipientClass && card.recipientClass !== card.classId ? escapeHtml(card.recipientClass) + ' ' : ''}${escapeHtml(card.recipient || '全班同學')}</div>` : ''}
                   </div>
                 </div>
 
@@ -3317,23 +3370,135 @@
           renderWall();
         });
 
+        // Card Reaction Clicks & Click-to-Zoom Reader Modal
+        const modalCardReader = document.getElementById('modal-card-reader');
+        const closeCardReader = document.getElementById('close-card-reader');
+        const cardReaderContent = document.getElementById('card-reader-content');
+        let currentReaderCardId = null;
+
+        function openCardReader(cardId) {
+          const cards = loadClassCards(state.classId);
+          const card = cards.find(c => c.id === cardId);
+          if (!card || !modalCardReader || !cardReaderContent) return;
+          currentReaderCardId = cardId;
+          const colorObj = NOTE_COLORS.find(n => n.id === card.noteColor) || NOTE_COLORS[0];
+          const r = card.reactions || { like: 0, clap: 0, laugh: 0, star: 0 };
+          const recText = [
+            card.recipientClass && card.recipientClass !== card.classId ? `${card.recipientClass}班` : '',
+            card.recipientSeat ? `${card.recipientSeat}號` : '',
+            card.recipient || '全班同學'
+          ].filter(Boolean).join(' ');
+
+          cardReaderContent.innerHTML = `
+            <div class="sticky-card ${colorObj.cls} spotlight-card-glow p-7 sm:p-10 text-slate-900">
+              <div class="pushpin" style="background: ${colorObj.pin}; width: 26px; height: 26px; top: -13px;"></div>
+              ${paperclipSVG(true)}
+
+              <div class="flex items-center gap-4 mb-5">
+                <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/95 border-2 border-slate-900/10 shadow-md flex items-center justify-center text-4xl sm:text-5xl shrink-0">
+                  ${escapeHtml(card.avatar || '🌟')}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="font-black text-slate-900 leading-tight" style="font-size: clamp(1.35rem, 2.2vw, 2.2rem);">
+                    ${escapeHtml(card.classId)} ${card.seatNo ? escapeHtml(card.seatNo) + '號 ' : ''}${escapeHtml(card.author)}
+                  </div>
+                  <div class="mt-1 font-bold text-slate-700" style="font-size: clamp(0.95rem, 1.25vw, 1.35rem);">
+                    ${card.wallType === 'blessing' ? `<span class="text-rose-700 font-black">💌 寫給：${escapeHtml(recText)}</span>` : `🎯 主題：${escapeHtml(card.category)}`}
+                  </div>
+                </div>
+              </div>
+
+              ${card.promptQuestion && card.wallType === 'wish'
+                ? `<div class="mb-4 px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-700/20 font-bold text-amber-950" style="font-size: clamp(0.95rem, 1.25vw, 1.35rem);">Q：${escapeHtml(card.promptQuestion)}</div>`
+                : ''}
+
+              <p class="font-black text-slate-900 leading-relaxed break-words whitespace-pre-wrap mb-6"
+                 style="font-size: clamp(1.35rem, 2.3vw, 2.4rem);">
+                ${escapeHtml(card.content)}
+              </p>
+
+              <div class="flex items-center justify-between gap-3 pt-4 border-t border-slate-900/15 flex-wrap">
+                <div class="flex items-center gap-2.5">
+                  <button type="button" data-reader-react="like"
+                          class="reader-react-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-amber-200 border border-amber-900/15 text-base sm:text-lg font-black text-slate-900 shadow cursor-pointer transition">
+                    <span>👍</span><span id="reader-cnt-like">${r.like || 0}</span>
+                  </button>
+                  <button type="button" data-reader-react="clap"
+                          class="reader-react-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-sky-200 border border-amber-900/15 text-base sm:text-lg font-black text-slate-900 shadow cursor-pointer transition">
+                    <span>👏</span><span id="reader-cnt-clap">${r.clap || 0}</span>
+                  </button>
+                  <button type="button" data-reader-react="star"
+                          class="reader-react-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/90 hover:bg-yellow-200 border border-amber-900/15 text-base sm:text-lg font-black text-slate-900 shadow cursor-pointer transition">
+                    <span>⭐</span><span id="reader-cnt-star">${r.star || 0}</span>
+                  </button>
+                </div>
+                <span class="text-xs sm:text-sm font-bold text-slate-600">按 ESC 或點外部即可關閉</span>
+              </div>
+            </div>
+          `;
+          modalCardReader.classList.remove('hidden');
+          modalCardReader.classList.add('flex');
+          SoundFX.click();
+        }
+
+        function hideCardReader() {
+          if (!modalCardReader) return;
+          modalCardReader.classList.add('hidden');
+          modalCardReader.classList.remove('flex');
+          currentReaderCardId = null;
+        }
+
+        if (closeCardReader) closeCardReader.addEventListener('click', hideCardReader);
+        if (modalCardReader) {
+          modalCardReader.addEventListener('click', (e) => {
+            if (e.target === modalCardReader) hideCardReader();
+          });
+        }
+        if (cardReaderContent) {
+          cardReaderContent.addEventListener('click', (e) => {
+            const btn = e.target.closest('button.reader-react-btn');
+            if (!btn || !currentReaderCardId) return;
+            const type = btn.dataset.readerReact;
+            const cards = loadClassCards(state.classId);
+            const card = cards.find(c => c.id === currentReaderCardId);
+            if (!card) return;
+            card.reactions = card.reactions || { like: 0, clap: 0, laugh: 0, star: 0 };
+            card.reactions[type] = (card.reactions[type] || 0) + 1;
+            saveClassCards(state.classId, cards);
+            CloudSync.queueReaction(state.classId, currentReaderCardId, type);
+            SoundFX.like();
+            const cntEl = document.getElementById(`reader-cnt-${type}`);
+            if (cntEl) cntEl.textContent = card.reactions[type];
+            btn.classList.remove('pop-anim');
+            void btn.offsetWidth;
+            btn.classList.add('pop-anim');
+            renderWall();
+          });
+        }
+
         els.cardsGrid.addEventListener('click', (e) => {
           const btn = e.target.closest('button.react-btn');
-          if (!btn) return;
-          const id = btn.dataset.reactId;
-          const type = btn.dataset.reactType;
-          const cards = loadClassCards(state.classId);
-          const card = cards.find(c => c.id === id);
-          if (!card) return;
-          card.reactions = card.reactions || { like: 0, clap: 0, laugh: 0, star: 0 };
-          card.reactions[type] = (card.reactions[type] || 0) + 1;
-          saveClassCards(state.classId, cards);
-          CloudSync.queueReaction(state.classId, id, type);
-          SoundFX.like();
-          btn.querySelector('span:last-child').textContent = card.reactions[type];
-          btn.classList.remove('pop-anim');
-          void btn.offsetWidth;
-          btn.classList.add('pop-anim');
+          if (btn) {
+            const id = btn.dataset.reactId;
+            const type = btn.dataset.reactType;
+            const cards = loadClassCards(state.classId);
+            const card = cards.find(c => c.id === id);
+            if (!card) return;
+            card.reactions = card.reactions || { like: 0, clap: 0, laugh: 0, star: 0 };
+            card.reactions[type] = (card.reactions[type] || 0) + 1;
+            saveClassCards(state.classId, cards);
+            CloudSync.queueReaction(state.classId, id, type);
+            SoundFX.like();
+            btn.querySelector('span:last-child').textContent = card.reactions[type];
+            btn.classList.remove('pop-anim');
+            void btn.offsetWidth;
+            btn.classList.add('pop-anim');
+            return;
+          }
+          const article = e.target.closest('article[data-card-id]');
+          if (article) {
+            openCardReader(article.dataset.cardId);
+          }
         });
 
         els.closeWriteModal.addEventListener('click', closeWriteModal);
@@ -3528,21 +3693,33 @@
         const adminAccessSummary = document.getElementById('admin-access-summary');
         const btnSaveAccess = document.getElementById('btn-save-access');
 
+        const classModeLabel = document.getElementById('class-mode-label');
+
         function applyClassLockUI() {
+          populateClassDropdown();
           const locked = isClassLocked();
-          if (els.classSelect) els.classSelect.disabled = locked;
+          const allowed = Array.isArray(adminSettings.allowedClasses) ? adminSettings.allowedClasses : [];
+          const singleRestricted = !adminSettings.openToAll && allowed.length === 1;
+
+          if (els.classSelect) els.classSelect.disabled = locked || singleRestricted;
+
+          if (classModeLabel) {
+            classModeLabel.textContent = (locked || !adminSettings.openToAll) ? '目前開放：' : '自由選班：';
+          }
+
           if (classLockBadge) {
+            classLockBadge.classList.remove('hidden');
             if (locked) {
-              classLockBadge.textContent = '🔒 限本班';
-              classLockBadge.classList.remove('hidden');
+              classLockBadge.textContent = '🔒 僅限本班';
+              classLockBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-[10px] font-black text-amber-200 whitespace-nowrap';
             } else if (!adminSettings.openToAll) {
-              const allowed = adminSettings.allowedClasses || [];
               classLockBadge.textContent = allowed.length === 1
-                ? `🔒 僅開放 ${allowed[0]}`
-                : `🔒 僅開放 ${allowed.length} 班`;
-              classLockBadge.classList.remove('hidden');
+                ? '🔒 專班時段'
+                : `🔒 開放 ${allowed.length} 班`;
+              classLockBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/60 text-[10px] font-black text-amber-200 whitespace-nowrap';
             } else {
-              classLockBadge.classList.add('hidden');
+              classLockBadge.textContent = '🌐 全校自由送';
+              classLockBadge.className = 'ml-1.5 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/55 text-[10px] font-black text-emerald-200 whitespace-nowrap';
             }
           }
         }
@@ -3748,20 +3925,32 @@
             modalAdmin.classList.add('hidden');
             modalAdmin.classList.remove('flex');
           });
-          adminLoginForm.addEventListener('submit', (e) => {
+          adminLoginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (inputAdminPin.value.trim() === String(adminSettings.adminPin)) {
+            const pin = inputAdminPin.value.trim();
+            if (!pin) return;
+            const submitBtn = adminLoginForm.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '⏳ 驗證中...'; }
+            adminLoginError.classList.add('hidden');
+
+            const res = await CloudSync.verifyAdmin(pin);
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '🔓 進入管理介面'; }
+
+            if (res && res.ok) {
               isAdminUnlocked = true;
+              sessionAdminPin = pin;
               adminLoginError.classList.add('hidden');
               SoundFX.like();
               renderAdminPanel();
             } else {
+              adminLoginError.textContent = (res && res.error) ? res.error : '密碼錯誤，請再試一次';
               adminLoginError.classList.remove('hidden');
               inputAdminPin.select();
             }
           });
           btnAdminLogout.addEventListener('click', () => {
             isAdminUnlocked = false;
+            sessionAdminPin = '';
             SoundFX.click();
             renderAdminPanel();
           });
@@ -3831,14 +4020,20 @@
               SoundFX.click();
             });
           }
-          btnSavePin.addEventListener('click', () => {
+          btnSavePin.addEventListener('click', async () => {
             const np = adminNewPin.value.trim();
             if (np.length < 3) { alert('請輸入至少 3 碼的新密碼'); return; }
-            adminSettings.adminPin = np;
-            saveAdminSettings(adminSettings);
-            adminNewPin.value = '';
-            SoundFX.like();
-            alert('管理密碼已更新！');
+            btnSavePin.disabled = true;
+            const res = await CloudSync.changePin(sessionAdminPin, np);
+            btnSavePin.disabled = false;
+            if (res && res.ok) {
+              sessionAdminPin = np;
+              adminNewPin.value = '';
+              SoundFX.like();
+              alert('已同步更新 Google 試算表 pass 分頁的管理密碼！');
+            } else {
+              alert((res && res.error) ? `更新失敗：${res.error}` : '無法更新試算表密碼，請確認 Apps Script 已重新部署最新版');
+            }
           });
           btnSaveAnnouncement.addEventListener('click', () => {
             adminSettings.announcement = adminAnnouncement.value.trim();
@@ -3980,7 +4175,7 @@
 
         window.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
-            [els.modalWrite, els.modalNextStep, els.modalSpotlight, els.modalCustomClass, modalQr, modalAdmin].forEach(m => {
+            [els.modalWrite, els.modalNextStep, els.modalSpotlight, els.modalCustomClass, modalQr, modalAdmin, modalCardReader].forEach(m => {
               if (!m) return;
               m.classList.add('hidden');
               m.classList.remove('flex');
